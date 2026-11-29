@@ -22,6 +22,11 @@ def run_ffmpeg(cmd: list[str]) -> None:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            # ffmpeg 的日志始终是 UTF-8。Python 3.10-3.14 在中文 Windows 上
+            # 默认按 GBK 解码，遇到中文路径会抛 UnicodeDecodeError，导致
+            # copy 失败后的转码回退失效，所以这里显式指定 UTF-8。
+            encoding="utf-8",
+            errors="replace",
         )
     except FileNotFoundError as exc:
         raise FfmpegError(t("ffmpeg.not_found")) from exc
