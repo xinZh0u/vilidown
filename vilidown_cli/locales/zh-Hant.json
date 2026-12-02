@@ -22,6 +22,9 @@
   "cli.arg.list_formats": "只列出可用畫質/音質，不下載",
   "cli.arg.no_overwrite": "輸出檔案已存在時略過",
   "cli.arg.no_progress": "不顯示下載進度",
+  "cli.arg.watermark": "浮水印處理：auto 自動偵測並移除右上角預設浮水印，none 不處理（預設 none）",
+  "cli.arg.watermark_box": "手動指定浮水印區域 X,Y,W,H（設定後自動移除浮水印）",
+  "cli.arg.watermark_preview": "儲存浮水印偵測預覽圖（<輸出名>.watermark.png）",
   "cli.arg.lang": "介面語言：zh-Hans、zh-Hant、en（預設依系統語言自動選擇）",
   "cli.error.missing_required": "缺少必填參數：{args}",
   "cli.error.unsupported_lang": "不支援的語言: {lang}。可選: zh-Hans、zh-Hant、en",
@@ -103,5 +106,16 @@
 
   "ffmpeg.not_found": "找不到 ffmpeg，請先安裝 ffmpeg，或使用 --ffmpeg 指定路徑。",
   "ffmpeg.failed": "ffmpeg 執行失敗:\n{detail}",
-  "ffmpeg.no_command": "沒有可執行的 ffmpeg 指令"
+  "ffmpeg.no_command": "沒有可執行的 ffmpeg 指令",
+
+  "watermark.detecting": "[浮水印] 正在偵測右上角浮水印...",
+  "watermark.detected": "[浮水印] 偵測到浮水印: x={x}, y={y}, w={w}, h={h}, 信心度={confidence:.2f}",
+  "watermark.not_found": "[浮水印] 未偵測到明顯浮水印",
+  "watermark.low_confidence": "[浮水印] 信心度 {confidence:.2f} 低於門檻，跳過移除",
+  "watermark.manual": "[浮水印] 使用手動區域: x={x}, y={y}, w={w}, h={h}",
+  "watermark.removing": "[浮水印] 正在移除浮水印...",
+  "watermark.preview_saved": "[浮水印] 預覽圖已儲存: {path}",
+  "watermark.invalid_box": "無效的浮水印區域: {box}，格式應為 X,Y,W,H",
+  "watermark.failed": "[浮水印] 偵測失敗，將不移除: {error}",
+  "watermark.no_video": "[浮水印] 沒有影片軌，跳過移除浮水印"
 }

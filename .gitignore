@@ -25,6 +25,7 @@ htmlcov/
 # 下载与临时文件
 *.part
 .vilidown-*/
+*.watermark.png
 music/
 videos/
 downloads/

@@ -27,6 +27,7 @@ from .utils import (
     merge_cookie_strings,
     read_cookie_file,
 )
+from .watermark import parse_manual_box
 
 
 class LocalizedArgumentParser(argparse.ArgumentParser):
@@ -113,6 +114,18 @@ def build_parser() -> argparse.ArgumentParser:
         help=t("cli.arg.no_progress"),
     )
     parser.add_argument(
+        "--watermark", choices=("auto", "none"), default="none",
+        help=t("cli.arg.watermark"),
+    )
+    parser.add_argument(
+        "--watermark-box", default=None, metavar="X,Y,W,H",
+        help=t("cli.arg.watermark_box"),
+    )
+    parser.add_argument(
+        "--watermark-preview", action="store_true",
+        help=t("cli.arg.watermark_preview"),
+    )
+    parser.add_argument(
         "-l", "--lang", default=None, metavar="LANG",
         help=t("cli.arg.lang"),
     )
@@ -190,6 +203,16 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
+    if args.watermark_box:
+        try:
+            parse_manual_box(args.watermark_box)
+        except ValueError:
+            print(
+                f"{t('common.error')}: "
+                f"{t('watermark.invalid_box', box=args.watermark_box)}",
+                file=sys.stderr,
+            )
+            return 2
 
     # ---- 准备网络客户端和 ffmpeg -------------------------------------
     cookie = merge_cookie_strings(

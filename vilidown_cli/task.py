@@ -25,6 +25,15 @@ from .models import MediaInfo, Page
 from .naming import dedupe_path, sanitize_name
 from .quality import print_formats, select_audio, select_video
 from .utils import is_none_spec
+from .watermark import (
+    CONFIDENCE_THRESHOLD,
+    clamp_box,
+    delogo_filter,
+    detect_watermark,
+    parse_manual_box,
+    probe_dimensions,
+    save_preview,
+)
 
 
 def process_page(
@@ -151,6 +160,81 @@ def process_page(
             if not has_video and not has_audio:
                 raise BiliError(t("download.no_streams"))
 
+        # 水印检测必须在最终合并前完成，因为 delogo 需要重新编码视频。
+        watermark_filter: str | None = None
+        watermark_requested = args.watermark == "auto" or bool(args.watermark_box)
+        if watermark_requested:
+            if not has_video:
+                print(t("watermark.no_video"))
+            else:
+                video_path = (
+                    inputs[video_input] if video_input is not None else inputs[0]
+                )
+                try:
+                    video_width, video_height = probe_dimensions(ffmpeg, video_path)
+                except Exception as exc:  # noqa: BLE001
+                    print(t("watermark.failed", error=exc))
+                else:
+                    box = None
+                    if args.watermark_box:
+                        try:
+                            box = parse_manual_box(args.watermark_box)
+                        except ValueError as exc:
+                            raise BiliError(t(
+                                "watermark.invalid_box",
+                                box=args.watermark_box,
+                            )) from exc
+                        box = clamp_box(box, video_width, video_height)
+                        print(t(
+                            "watermark.manual",
+                            x=box.x, y=box.y, w=box.w, h=box.h,
+                        ))
+                    elif args.watermark == "auto":
+                        print(t("watermark.detecting"))
+                        try:
+                            box = detect_watermark(
+                                ffmpeg, video_path,
+                                video_width, video_height,
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            print(t("watermark.failed", error=exc))
+                            box = None
+
+                        if box is None:
+                            print(t("watermark.not_found"))
+                        else:
+                            print(t(
+                                "watermark.detected",
+                                x=box.x, y=box.y, w=box.w, h=box.h,
+                                confidence=box.confidence,
+                            ))
+                            if box.confidence < CONFIDENCE_THRESHOLD:
+                                print(t(
+                                    "watermark.low_confidence",
+                                    confidence=box.confidence,
+                                ))
+                                box = None
+
+                    if box is not None:
+                        if args.watermark_preview:
+                            preview_path = (
+                                os.path.splitext(out_path)[0] + ".watermark.png"
+                            )
+                            try:
+                                save_preview(
+                                    ffmpeg, video_path, box, preview_path,
+                                )
+                                print(t(
+                                    "watermark.preview_saved",
+                                    path=preview_path,
+                                ))
+                            except Exception as exc:  # noqa: BLE001
+                                print(t("watermark.failed", error=exc))
+                        watermark_filter = delogo_filter(
+                            box, video_width, video_height,
+                        )
+                        print(t("watermark.removing"))
+
         # 写入临时输出文件，成功后再原子替换到最终路径。
         tmp_out = os.path.join(temp_dir, "output" + output_ext)
         title = info.get("title") or page.get("part") or t("common.video")
@@ -171,7 +255,8 @@ def process_page(
             )
             run_with_copy_fallback(copy_cmd, encode_cmd, tmp_out)
         else:
-            copy_cmd = build_video_container_cmd(
+            # 去水印必须重新编码，不能再尝试 -c:v copy，否则水印会保留。
+            copy_cmd = None if watermark_filter else build_video_container_cmd(
                 ffmpeg, inputs, tmp_out, output_ext,
                 has_video=has_video, has_audio=has_audio,
                 video_input=video_input, audio_input=audio_input,
@@ -183,7 +268,8 @@ def process_page(
                 has_video=has_video, has_audio=has_audio,
                 video_input=video_input, audio_input=audio_input,
                 vcodec=vcodec, acodec=acodec, title=title,
-                force_encode=True,
+                force_encode=bool(watermark_filter),
+                video_filter=watermark_filter,
             )
             run_with_copy_fallback(copy_cmd, encode_cmd, tmp_out)
 

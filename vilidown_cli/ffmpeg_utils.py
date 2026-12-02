@@ -106,11 +106,16 @@ def build_video_container_cmd(
     acodec: str | None,
     title: str,
     force_encode: bool = False,
+    video_filter: str | None = None,
 ) -> list[str]:
     """构建输出到视频容器（mp4/mkv/webm...）的命令。
 
     force_encode=False 时尽量 -c copy；True 时强制重新编码，作为 copy 失败后的回退。
+    设置 video_filter 时会自动强制重新编码，因为滤镜不能与 -c:v copy 同时使用。
     """
+    if video_filter:
+        force_encode = True
+
     cmd = [ffmpeg, "-y", "-nostdin", "-hide_banner", "-loglevel", "error"]
     for path in inputs:
         cmd.extend(["-i", path])
@@ -126,6 +131,8 @@ def build_video_container_cmd(
         cmd.append("-an")
 
     cmd.extend(["-metadata", f"title={title}"])
+    if video_filter:
+        cmd.extend(["-vf", video_filter])
 
     # 没有视频，只把音频放进视频容器（-v none 且输出 *.mp4 等情况）。
     if not has_video:

@@ -22,6 +22,9 @@
   "cli.arg.list_formats": "list available video/audio qualities without downloading",
   "cli.arg.no_overwrite": "skip existing output files",
   "cli.arg.no_progress": "hide download progress",
+  "cli.arg.watermark": "watermark handling: auto = detect and remove the top-right default watermark; none = keep it (default: none)",
+  "cli.arg.watermark_box": "manually specify the watermark area X,Y,W,H (implies removal)",
+  "cli.arg.watermark_preview": "save a watermark detection preview (<output>.watermark.png)",
   "cli.arg.lang": "UI language: zh-Hans, zh-Hant, en (default: auto-detect from the system locale)",
   "cli.error.missing_required": "missing required argument(s): {args}",
   "cli.error.unsupported_lang": "unsupported language: {lang}. Available: zh-Hans, zh-Hant, en",
@@ -103,5 +106,16 @@
 
   "ffmpeg.not_found": "ffmpeg not found. Install it first, or specify it with --ffmpeg.",
   "ffmpeg.failed": "ffmpeg failed:\n{detail}",
-  "ffmpeg.no_command": "no ffmpeg command to run"
+  "ffmpeg.no_command": "no ffmpeg command to run",
+
+  "watermark.detecting": "[Watermark] detecting the top-right watermark...",
+  "watermark.detected": "[Watermark] found: x={x}, y={y}, w={w}, h={h}, confidence={confidence:.2f}",
+  "watermark.not_found": "[Watermark] no obvious watermark detected",
+  "watermark.low_confidence": "[Watermark] confidence {confidence:.2f} is below the threshold; skipping removal",
+  "watermark.manual": "[Watermark] using manual area: x={x}, y={y}, w={w}, h={h}",
+  "watermark.removing": "[Watermark] removing watermark...",
+  "watermark.preview_saved": "[Watermark] preview saved: {path}",
+  "watermark.invalid_box": "invalid watermark area: {box}; expected X,Y,W,H",
+  "watermark.failed": "[Watermark] detection failed; skipping removal: {error}",
+  "watermark.no_video": "[Watermark] no video stream; skipping watermark removal"
 }

@@ -22,6 +22,9 @@
   "cli.arg.list_formats": "只列出可用清晰度/音质，不下载",
   "cli.arg.no_overwrite": "输出文件已存在时跳过",
   "cli.arg.no_progress": "不显示下载进度",
+  "cli.arg.watermark": "水印处理：auto 自动检测并去除右上角默认水印，none 不处理（默认 none）",
+  "cli.arg.watermark_box": "手动指定水印区域 X,Y,W,H（设置后自动去水印）",
+  "cli.arg.watermark_preview": "保存水印检测预览图（<输出名>.watermark.png）",
   "cli.arg.lang": "界面语言：zh-Hans、zh-Hant、en（默认根据系统语言自动选择）",
   "cli.error.missing_required": "缺少必填参数：{args}",
   "cli.error.unsupported_lang": "不支持的语言: {lang}。可选: zh-Hans、zh-Hant、en",
@@ -103,5 +106,16 @@
 
   "ffmpeg.not_found": "找不到 ffmpeg，请先安装 ffmpeg，或使用 --ffmpeg 指定路径。",
   "ffmpeg.failed": "ffmpeg 执行失败:\n{detail}",
-  "ffmpeg.no_command": "没有可执行的 ffmpeg 命令"
+  "ffmpeg.no_command": "没有可执行的 ffmpeg 命令",
+
+  "watermark.detecting": "[水印] 正在检测右上角水印...",
+  "watermark.detected": "[水印] 检测到水印: x={x}, y={y}, w={w}, h={h}, 置信度={confidence:.2f}",
+  "watermark.not_found": "[水印] 未检测到明显水印",
+  "watermark.low_confidence": "[水印] 置信度 {confidence:.2f} 低于阈值，跳过去除",
+  "watermark.manual": "[水印] 使用手动区域: x={x}, y={y}, w={w}, h={h}",
+  "watermark.removing": "[水印] 正在去除水印...",
+  "watermark.preview_saved": "[水印] 预览图已保存: {path}",
+  "watermark.invalid_box": "无效的水印区域: {box}，格式应为 X,Y,W,H",
+  "watermark.failed": "[水印] 检测失败，将不去除: {error}",
+  "watermark.no_video": "[水印] 没有视频轨，跳过去水印"
 }

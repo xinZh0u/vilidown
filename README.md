@@ -12,10 +12,16 @@ B站音视频下载工具(CLI)，支持分P与画质选择。
 
 ## 安装
 
-在项目目录执行：
+Linux / macOS：
 
 ```bash
 sudo ./install.sh
+```
+
+Windows（PowerShell）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 脚本会安装：
@@ -89,6 +95,9 @@ vilidown -i "BVxxxxxxxxxx" -v 1080p60 -a best -o "./videos/*.mp4"
 | `--list-formats` | 只列出可用清晰度和音质 |
 | `--no-overwrite` | 输出文件已存在时跳过 |
 | `--no-progress` | 不显示下载进度 |
+| `--watermark` | `auto` 自动检测并去除右上角默认水印，`none` 不处理 |
+| `--watermark-box` | 手动指定水印区域 `X,Y,W,H` |
+| `--watermark-preview` | 保存水印检测预览图 |
 | `-l, --lang` | 界面语言：`zh-Hans`、`zh-Hant`、`en`；默认根据系统语言自动选择 |
 
 ### 多语言
@@ -126,6 +135,33 @@ vilidown -i "BVxxxxxxxxxx" -p all  -o "./videos/*.mp4"   # 全部
 - 多 P 时 `*` 使用分 P 名；单 P 时使用视频标题。
 - CDN 返回 403/567 时会自动重试并切换备用镜像主机。
 
+### 去水印
+
+只针对 B 站右上角默认水印，即 UP 主名称 + bilibili 标识。默认不处理。
+
+```bash
+# 自动检测并去除
+vilidown -i "BVxxxxxxxxxx" -o "./videos/*.mp4" --watermark auto
+
+# 同时保存检测框预览图
+vilidown -i "BVxxxxxxxxxx" -o "./videos/*.mp4" \
+  --watermark auto --watermark-preview
+
+# 自动检测失败时，手动指定区域 X,Y,W,H
+vilidown -i "BVxxxxxxxxxx" -o "./videos/*.mp4" \
+  --watermark-box 480,5,160,35
+```
+
+说明：
+
+- 检测基于抽帧、边缘持续性和右上角位置，不引入 OpenCV/PyTorch
+- 只适合静态右上角水印，移动水印/动态 Logo 不支持
+- 去水印会重新编码视频，不能直接复制视频流
+- 使用 ffmpeg `delogo` 插值填补，复杂背景上会留下模糊或涂抹感
+- 自动检测置信度低时会跳过，避免误删画面内容
+- 预览图保存为 `<输出名>.watermark.png`
+- 手动坐标以实际输出视频的分辨率为准，可先用预览图确认位置
+
 ## Cookie（可选）
 
 普通 1080P 以下一般不需要 Cookie。1080P+、4K、会员番剧等通常需要登录：
@@ -144,8 +180,9 @@ vilidown -i "BVxxxxxxxxxx" -o "./videos/*.mp4" --cookie-file cookies.txt
 ## 代码结构
 
 ```
-install.sh                # 系统安装脚本
-uninstall.sh              # 系统卸载脚本
+install.sh                # Linux / macOS 安装脚本
+uninstall.sh              # Linux / macOS 卸载脚本
+install.ps1               # Windows 安装脚本
 README.md                 # 使用说明
 vilidown                  # 可执行入口
 vilidown_cli/
@@ -165,6 +202,7 @@ vilidown_cli/
 ├── quality.py            # 清晰度/音质选择
 ├── downloader.py         # 下载、断点续传、durl 合并
 ├── ffmpeg_utils.py       # ffmpeg 命令构建与执行
+├── watermark.py          # 右上角水印检测与 delogo 去除
 ├── naming.py             # 输出文件名处理
 └── task.py               # 单个分 P 的完整下载编排
 ```
