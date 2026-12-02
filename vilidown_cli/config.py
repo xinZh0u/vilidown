@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 # B 站接口对 User-Agent 和 Referer 比较敏感，下载 CDN 文件时也必须带上。
 UA = (

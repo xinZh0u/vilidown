@@ -8,11 +8,36 @@
 #   /usr/local/bin/vilidown
 #
 # 用法：
-#   sudo ./uninstall.sh
-#   sudo PREFIX=/usr ./uninstall.sh   # 卸载自定义安装前缀
+#   sudo ./uninstall.sh              # 卸载 /usr/local
+#   ./uninstall.sh --user            # 卸载 ~/.local，无需 sudo
+#   sudo PREFIX=/usr ./uninstall.sh  # 卸载自定义安装前缀
 #
 set -eu
 
+PREFIX="${PREFIX:-}"
+USER_INSTALL=0
+for arg in "$@"; do
+    case "$arg" in
+        --user)
+            USER_INSTALL=1
+            ;;
+        --prefix=*)
+            PREFIX="${arg#*=}"
+            ;;
+        -h|--help)
+            sed -n '2,16p' "$0"
+            exit 0
+            ;;
+        *)
+            printf '错误: 未知参数 %s\n' "$arg" >&2
+            exit 1
+            ;;
+    esac
+done
+
+if [ "$USER_INSTALL" -eq 1 ]; then
+    PREFIX="${HOME}/.local"
+fi
 PREFIX="${PREFIX:-/usr/local}"
 BINDIR="${PREFIX}/bin"
 LIBDIR="${PREFIX}/lib/vilidown"
@@ -27,7 +52,12 @@ fail() {
 }
 
 if [ "$(id -u)" -ne 0 ]; then
-    fail "需要 root 权限，请使用: sudo ./uninstall.sh"
+    case "$PREFIX" in
+        "$HOME"/*) ;;
+        *)
+            fail "需要 root 权限，请使用: sudo ./uninstall.sh 或 ./uninstall.sh --user"
+            ;;
+    esac
 fi
 
 log "卸载 vilidown ..."

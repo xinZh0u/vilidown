@@ -127,7 +127,9 @@ class HttpClient:
                     ))
 
                 # 风控/限流/服务端错误做短暂退避后重试。
-                if exc.code in (412, 425, 429, 500, 502, 503, 504) and attempt + 1 < attempts:
+                # 注意 B 站 CDN 有时会返回 567 等非标准 5xx 状态码。
+                retryable = exc.code in (412, 425, 429) or 500 <= exc.code < 600
+                if retryable and attempt + 1 < attempts:
                     time.sleep(1.0 * (attempt + 1))
                     continue
                 if exc.code == 412:

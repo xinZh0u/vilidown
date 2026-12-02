@@ -29,6 +29,12 @@ sudo ./install.sh
 vilidown --version
 ```
 
+如果不想使用 `sudo`，可以安装到当前用户的 `~/.local`：
+
+```bash
+./install.sh --user
+```
+
 自定义安装前缀：
 
 ```bash
@@ -39,6 +45,12 @@ sudo PREFIX=/usr ./install.sh
 
 ```bash
 sudo ./uninstall.sh
+```
+
+用户目录安装的卸载方式：
+
+```bash
+./uninstall.sh --user
 ```
 
 自定义前缀安装的卸载方式：
@@ -112,6 +124,7 @@ vilidown -i "BVxxxxxxxxxx" -p all  -o "./videos/*.mp4"   # 全部
 - `-v none`：输出不含视频。
 - `-a none`：输出不含音频（音频格式下会直接报错）。
 - 多 P 时 `*` 使用分 P 名；单 P 时使用视频标题。
+- CDN 返回 403/567 时会自动重试并切换备用镜像主机。
 
 ## Cookie（可选）
 

@@ -14,6 +14,7 @@ import os
 import shutil
 import sys
 import time
+import urllib.parse
 from typing import Any
 
 from .errors import BiliError, FfmpegError
@@ -22,6 +23,46 @@ from .http_client import HttpClient
 from .i18n import t
 from .models import Stream, media_urls
 from .utils import human_size, to_int
+
+# B 站 DASH 地址的签名通常与主机名无关，因此一个 CDN 不可用时可以尝试
+# 其它镜像主机。这里列的是常见的 upos 镜像，失败后会自动去重。
+MIRROR_HOSTS = (
+    "upos-sz-mirrorcos.bilivideo.com",
+    "upos-sz-mirrorcosov.bilivideo.com",
+    "upos-sz-mirrorali.bilivideo.com",
+    "upos-sz-mirroraliov.bilivideo.com",
+    "upos-sz-mirrorhw.bilivideo.com",
+    "upos-sz-mirrorhwov.bilivideo.com",
+    "upos-sz-estgcos.bilivideo.com",
+    "upos-sz-estgoss.bilivideo.com",
+    "upos-sz-mirror08c.bilivideo.com",
+    "upos-sz-mirror08h.bilivideo.com",
+    "upos-hz-mirrorakam.akamaized.net",
+)
+
+
+def _mirror_urls(url: str) -> list[str]:
+    """为同一个签名地址生成其它 CDN 主机的候选链接。"""
+    parsed = urllib.parse.urlsplit(url)
+    host = parsed.netloc.lower()
+    if "/upgcxcode/" not in parsed.path:
+        return []
+    if not (host.endswith("bilivideo.com") or host.endswith("akamaized.net")):
+        return []
+
+    urls: list[str] = []
+    for mirror in MIRROR_HOSTS:
+        if mirror == host:
+            continue
+        candidate = urllib.parse.urlunsplit((
+            parsed.scheme or "https",
+            mirror,
+            parsed.path,
+            parsed.query,
+            "",
+        ))
+        urls.append(candidate)
+    return urls
 
 
 def _download_one(
@@ -93,8 +134,17 @@ def download_stream(
     label: str,
     show_progress: bool = True,
 ) -> None:
-    """下载一路流，按“主地址 -> 备用地址”的顺序尝试。"""
-    urls = [stream.url] + stream.backup_urls
+    """下载一路流。
+
+    尝试顺序：API 返回的主地址和备用地址 -> 常见 CDN 镜像主机。
+    这样某个镜像返回 403/567 时仍有机会从其它主机下载。
+    """
+    urls: list[str] = []
+    for base_url in [stream.url] + stream.backup_urls:
+        for url in [base_url] + _mirror_urls(base_url):
+            if url not in urls:
+                urls.append(url)
+
     errors: list[str] = []
 
     for url in urls:
@@ -114,7 +164,7 @@ def download_stream(
     raise BiliError(t(
         "download.failed",
         label=label,
-        errors="\n  ".join(errors[-3:]),
+        errors="\n  ".join(errors[-5:]),
     ))
 
 

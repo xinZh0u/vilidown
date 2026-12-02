@@ -8,11 +8,36 @@
 #   /usr/local/bin/vilidown        可执行命令
 #
 # 用法：
-#   sudo ./install.sh
-#   sudo PREFIX=/usr ./install.sh   # 自定义安装前缀
+#   sudo ./install.sh              # 安装到 /usr/local
+#   ./install.sh --user            # 安装到 ~/.local，无需 sudo
+#   sudo PREFIX=/usr ./install.sh  # 自定义安装前缀
 #
 set -eu
 
+PREFIX="${PREFIX:-}"
+USER_INSTALL=0
+for arg in "$@"; do
+    case "$arg" in
+        --user)
+            USER_INSTALL=1
+            ;;
+        --prefix=*)
+            PREFIX="${arg#*=}"
+            ;;
+        -h|--help)
+            sed -n '2,16p' "$0"
+            exit 0
+            ;;
+        *)
+            printf '错误: 未知参数 %s\n' "$arg" >&2
+            exit 1
+            ;;
+    esac
+done
+
+if [ "$USER_INSTALL" -eq 1 ]; then
+    PREFIX="${HOME}/.local"
+fi
 PREFIX="${PREFIX:-/usr/local}"
 BINDIR="${PREFIX}/bin"
 LIBDIR="${PREFIX}/lib/vilidown"
@@ -31,9 +56,14 @@ fail() {
     exit 1
 }
 
-# 需要 root 权限写入 /usr/local。
+# 系统目录需要 root；安装到自己的 HOME 下则允许普通用户执行。
 if [ "$(id -u)" -ne 0 ]; then
-    fail "需要 root 权限，请使用: sudo ./install.sh"
+    case "$PREFIX" in
+        "$HOME"/*) ;;
+        *)
+            fail "需要 root 权限，请使用: sudo ./install.sh 或 ./install.sh --user"
+            ;;
+    esac
 fi
 
 # 基础环境检查。
@@ -76,6 +106,10 @@ if "${BINDIR}/vilidown" --version >/dev/null 2>&1; then
     log ""
     log "使用示例:"
     log "  vilidown -i 'BVxxxxxxxxxx' -o './videos/*.mp4'"
+    if [ "$USER_INSTALL" -eq 1 ]; then
+        log ""
+        log "提示: 请确认 ${BINDIR} 已在 PATH 中。"
+    fi
 else
     fail "安装后无法执行 ${BINDIR}/vilidown，请检查 Python 环境"
 fi
